@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pulse Kenya: business momentum from OpenStreetMap</title>
+  <title>analytics: Kenya business momentum from OpenStreetMap</title>
   <meta name="description" content="Where Kenyan businesses are opening, closing and where to open next, read from the edit history of OpenStreetMap." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M5 17h5l3-8 5 15 3-7h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,8 +19,8 @@
     <header class="brand">
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M5 17h5l3-8 5 15 3-7h6"/></svg>
       <div>
-        <h1>Pulse <span>Kenya</span></h1>
-        <p class="tagline">Business momentum &amp; site selection from OpenStreetMap's edit history</p>
+        <h1>analytics</h1>
+        <p class="tagline">Kenya business momentum &amp; site selection from OpenStreetMap's edit history</p>
       </div>
       <button class="icon-btn" id="about-btn" title="About the data" aria-label="About the data">?</button>
     </header>
@@ -104,8 +104,8 @@
   <div class="modal" id="about" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
       <button class="icon-btn close" data-close aria-label="Close">×</button>
-      <h2 id="about-title">How Pulse works</h2>
-      <p>OpenStreetMap keeps every edit ever made. Pulse reads <b>yearly snapshots</b> of Kenyan cities from 2019 to today (via the public Overpass API). It compares consecutive snapshots to see which businesses <b>appeared</b> and which were <b>removed or retagged as closed</b>. Counts are grouped into ~0.7 km² hexagons.</p>
+      <h2 id="about-title">How analytics works</h2>
+      <p>OpenStreetMap keeps every edit ever made. analytics reads <b>yearly snapshots</b> of Kenyan cities from 2019 to today (via the public Overpass API). It compares consecutive snapshots to see which businesses <b>appeared</b> and which were <b>removed or retagged as closed</b>. Counts are grouped into ~0.7 km² hexagons.</p>
       <h4>Reading the measures</h4>
       <ul>
         <li><b>vs. city trend</b>: growth of an area (the hex plus its neighbours) compared with the whole city. A new POI can mean a new shop <i>or</i> a newly mapped shop. Comparing against the city-wide rate cancels most of that mapping effect, so green means the area is outgrowing the rest of the city.</li>
@@ -113,7 +113,7 @@
         <li><b>Site finder</b> blends recent momentum, existing commercial activity, footfall anchors (markets, malls, schools, colleges, hospitals, churches/mosques), matatu &amp; bus stops, residential streets (a demand proxy) and how many competitors are already nearby. Every factor is a percentile within the city. Adjust the weights to match your business.</li>
       </ul>
       <h4>Caveats</h4>
-      <p>OSM coverage depends on volunteer mapping, which is uneven. Treat Pulse as a fast first-pass screen, then verify on the ground. Data © OpenStreetMap contributors, ODbL.</p>
+      <p>OSM coverage depends on volunteer mapping, which is uneven. Treat analytics as a fast first-pass screen, then verify on the ground. Data © OpenStreetMap contributors, ODbL.</p>
     </div>
   </div>
 

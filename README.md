@@ -1,8 +1,8 @@
-# Pulse Kenya
+# analytics
 
 **Where are businesses opening, where are they closing, and where should you open next? Answered from OpenStreetMap's edit history.**
 
-Pulse diffs yearly OpenStreetMap snapshots (2019 → today) for Nairobi, Mombasa, Kisumu, Nakuru and Eldoret. It turns them into two views:
+analytics diffs yearly OpenStreetMap snapshots (2019 → today) for Nairobi, Mombasa, Kisumu, Nakuru and Eldoret. It turns them into two views:
 
 | View | What it shows |
 | --- | --- |
@@ -46,7 +46,7 @@ web/data/<city>.json  →  web/app.js (all scoring runs in the browser)
 - **Site score**: the weighted mean of within-city percentiles. Competition is inverted, and momentum is neutral (50th percentile) where nothing has been mapped yet.
 
 ### Caveats
-OSM completeness varies by neighbourhood and over time. A POI "appearing" can be a new business or a newly mapped one. Use Pulse as a fast screening tool, then validate on the ground.
+OSM completeness varies by neighbourhood and over time. A POI "appearing" can be a new business or a newly mapped one. Use analytics as a fast screening tool, then validate on the ground.
 
 ## Extending
 - Add cities: edit `CITIES` in `pipeline/config.py` (bbox = south, west, north, east).
