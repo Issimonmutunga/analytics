@@ -62,7 +62,7 @@ def demand_query(city_id: str) -> str:
 
 def places_query() -> str:
     parts = [f"node[place~\"^(suburb|neighbourhood|quarter|village|town)$\"][name]{_bb(c['bbox'])};" for c in CITIES.values()]
-    return f'[out:json][timeout:300];({"".join(parts)});out tags qt;'
+    return f'[out:json][timeout:300];({"".join(parts)});out body qt;'
 
 
 def run(query: str, cache_name: str) -> list[dict]:

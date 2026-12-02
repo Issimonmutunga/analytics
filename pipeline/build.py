@@ -24,10 +24,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 from config import ANCHORS, CITIES, GROUPS, H3_RES, SNAPSHOTS, classify, classify_anchor  # noqa: E402
 
 CACHE = Path(__file__).parent / "cache"
-# Build with whatever snapshots have been fetched so far.
-SNAPSHOTS = [d for d in SNAPSHOTS if (CACHE / f"business_{d}.json").exists()]
+
+
+def _have(date, city_id):
+    return (CACHE / f"business_{date}.json").exists() or (CACHE / f"part_business_{date}_{city_id}.json").exists()
+
+
+# Build with whatever has been fetched so far: the snapshot dates available for
+# the first city, and only the cities that are complete for all of those dates.
+_first = next(iter(CITIES))
+SNAPSHOTS = [d for d in SNAPSHOTS if _have(d, _first)]
 if len(SNAPSHOTS) < 2:
     sys.exit("Need at least two cached snapshots. Run pipeline/fetch.py first.")
+CITIES = {cid: c for cid, c in CITIES.items() if all(_have(d, cid) for d in SNAPSHOTS)}
+print(f"Snapshots: {SNAPSHOTS}  Cities: {list(CITIES)}")
 OUT = Path(__file__).parent.parent / "web" / "data"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -73,7 +83,11 @@ def meters(a, b):
 
 def snapshot(date):
     out = {}
-    for el in load(f"business_{date}"):
+    if (CACHE / f"business_{date}.json").exists():
+        elements = load(f"business_{date}")
+    else:
+        elements = [e for cid in CITIES for e in load(f"part_business_{date}_{cid}")]
+    for el in elements:
         tags = el.get("tags", {})
         g = classify(tags)
         if g is None:

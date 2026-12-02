@@ -418,7 +418,7 @@ function renderDetail(i) {
 
   html += `<div class="d-sec"><h4>${esc(cat === "all" ? "All businesses" : groupOf(cat).label)} over time <small>openings ▲ closures ▼</small></h4>
     ${chartSvg(s.a, s.b, s.x, site ? null : A, site ? null : B)}
-    <div class="mini-stats"><div><b>${s.a[n - 1]}</b>active now</div><div><b class="pos">+${opened}</b>appeared ${site ? "(3 yrs)" : ""}</div><div><b class="neg">−${closed}</b>closed ${site ? "(3 yrs)" : ""}</div></div></div>`;
+    <div class="mini-stats"><div><b>${s.a[n - 1]}</b>active now</div><div><b class="pos">+${opened}</b>appeared since ${snapLabel(D.snapshots[A])}</div><div><b class="neg">−${closed}</b>closed since ${snapLabel(D.snapshots[A])}</div></div></div>`;
 
   const kinds = {};
   here.filter((p) => p[4] === n - 1).forEach((p) => (kinds[p[6]] = (kinds[p[6]] || 0) + 1));
@@ -565,5 +565,7 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  $("#loading").innerHTML = `<span>Couldn't load data. Run <code>python pipeline/build.py</code> first.</span>`;
+  $("#loading").innerHTML = `<div class="spinner" style="animation:none;border-top-color:#d9480f"></div>
+    <span><b>Map data isn't available right now.</b></span>
+    <span style="font-size:12px;color:#8a93a1">Please refresh in a few minutes.</span>`;
 });
