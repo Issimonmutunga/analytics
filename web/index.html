@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pulse Kenya: business momentum from OpenStreetMap</title>
+  <meta name="description" content="Where Kenyan businesses are opening, closing and where to open next, read from the edit history of OpenStreetMap." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M5 17h5l3-8 5 15 3-7h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link href="style.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="map" aria-label="Map"></div>
+
+  <aside class="panel" id="panel">
+    <header class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M5 17h5l3-8 5 15 3-7h6"/></svg>
+      <div>
+        <h1>Pulse <span>Kenya</span></h1>
+        <p class="tagline">Business momentum &amp; site selection from OpenStreetMap's edit history</p>
+      </div>
+      <button class="icon-btn" id="about-btn" title="About the data" aria-label="About the data">?</button>
+    </header>
+
+    <nav class="cities" id="cities" aria-label="City"></nav>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-mode="momentum" aria-selected="true">Momentum</button>
+      <button role="tab" class="tab" data-mode="site" aria-selected="false">Site finder</button>
+    </div>
+
+    <div class="scroll">
+      <!-- Momentum -->
+      <section id="pane-momentum" class="pane">
+        <div class="field">
+          <div class="label">Category</div>
+          <div class="chips" id="cat-chips"></div>
+        </div>
+        <div class="field">
+          <div class="label">Measure</div>
+          <div class="seg" id="metric">
+            <button data-v="rel" class="on" title="Growth in the surrounding area, compared with the city-wide trend">vs. city trend</button>
+            <button data-v="net" title="Businesses gained minus lost">Net change</button>
+            <button data-v="closures" title="Businesses removed or retagged as closed">Closures</button>
+            <button data-v="density" title="Active businesses at end of period">Density</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="label">Period</div>
+          <div class="period">
+            <select id="from" aria-label="From"></select>
+            <span class="arrow">→</span>
+            <select id="to" aria-label="To"></select>
+          </div>
+        </div>
+
+        <div class="kpis" id="kpis"></div>
+        <p class="note" id="trend-note"></p>
+
+        <div class="lists">
+          <div>
+            <h3><span class="dot up"></span>Heating up</h3>
+            <ol class="rank" id="rising"></ol>
+          </div>
+          <div>
+            <h3><span class="dot down"></span>Cooling down</h3>
+            <ol class="rank" id="cooling"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Site finder -->
+      <section id="pane-site" class="pane" hidden>
+        <div class="field">
+          <div class="label">What are you opening?</div>
+          <div class="chips" id="site-chips"></div>
+        </div>
+        <div class="field">
+          <div class="label">What matters to you <button class="link" id="reset-w">Reset</button></div>
+          <div class="sliders" id="sliders"></div>
+        </div>
+        <h3 class="top-h">Best locations</h3>
+        <ol class="rank ranked" id="ranked"></ol>
+      </section>
+    </div>
+
+    <footer class="foot">
+      Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span id="snap-range"></span>
+    </footer>
+  </aside>
+
+  <aside class="detail" id="detail" hidden aria-live="polite">
+    <button class="icon-btn close" id="detail-close" aria-label="Close">×</button>
+    <div id="detail-body"></div>
+  </aside>
+
+  <div class="legend" id="legend"></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="loading" id="loading"><div class="spinner"></div><span>Loading map history…</span></div>
+
+  <div class="modal" id="about" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
+      <button class="icon-btn close" data-close aria-label="Close">×</button>
+      <h2 id="about-title">How Pulse works</h2>
+      <p>OpenStreetMap keeps every edit ever made. Pulse reads <b>yearly snapshots</b> of Kenyan cities from 2019 to today (via the public Overpass API). It compares consecutive snapshots to see which businesses <b>appeared</b> and which were <b>removed or retagged as closed</b>. Counts are grouped into ~0.7 km² hexagons.</p>
+      <h4>Reading the measures</h4>
+      <ul>
+        <li><b>vs. city trend</b>: growth of an area (the hex plus its neighbours) compared with the whole city. A new POI can mean a new shop <i>or</i> a newly mapped shop. Comparing against the city-wide rate cancels most of that mapping effect, so green means the area is outgrowing the rest of the city.</li>
+        <li><b>Closures</b> are the more reliable signal. A mapper had to observe that a business is gone. POIs that were merely re-drawn (for example, a point replaced by a building outline) are matched and <i>not</i> counted.</li>
+        <li><b>Site finder</b> blends recent momentum, existing commercial activity, footfall anchors (markets, malls, schools, colleges, hospitals, churches/mosques), matatu &amp; bus stops, residential streets (a demand proxy) and how many competitors are already nearby. Every factor is a percentile within the city. Adjust the weights to match your business.</li>
+      </ul>
+      <h4>Caveats</h4>
+      <p>OSM coverage depends on volunteer mapping, which is uneven. Treat Pulse as a fast first-pass screen, then verify on the ground. Data © OpenStreetMap contributors, ODbL.</p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
