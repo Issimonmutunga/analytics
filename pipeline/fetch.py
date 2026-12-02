@@ -70,7 +70,7 @@ def run(query: str, cache_name: str) -> list[dict]:
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     last_err = None
-    for attempt in range(6):
+    for attempt in range(10):
         url = OVERPASS_URLS[attempt % len(OVERPASS_URLS)]
         try:
             t0 = time.time()
@@ -85,7 +85,7 @@ def run(query: str, cache_name: str) -> list[dict]:
             last_err = f"HTTP {r.status_code}: {r.text[:200]}"
         except Exception as e:  # network / timeout / runtime error
             last_err = str(e)
-        wait = 30 * (attempt + 1)
+        wait = min(300, 30 * (attempt + 1))
         print(f"  {cache_name}: attempt {attempt + 1} failed ({last_err}); retrying in {wait}s", flush=True)
         time.sleep(wait)
     raise RuntimeError(f"{cache_name} failed: {last_err}")

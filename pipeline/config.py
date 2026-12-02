@@ -16,7 +16,6 @@ H3_RES = 8  # ~0.74 km² hexagons, roughly a few city blocks
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
 ]
 USER_AGENT = "osm-pulse-kenya/0.1 (open-source OSM analytics prototype)"
 

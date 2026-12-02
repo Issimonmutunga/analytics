@@ -1,1 +1,1 @@
-{"cities": [{"id": "nairobi", "name": "Nairobi"}, {"id": "mombasa", "name": "Mombasa"}], "snapshots": ["2019-01-01", "2026-12-01"]}
+{"cities": [{"id": "nairobi", "name": "Nairobi"}, {"id": "mombasa", "name": "Mombasa"}, {"id": "kisumu", "name": "Kisumu"}, {"id": "nakuru", "name": "Nakuru"}, {"id": "eldoret", "name": "Eldoret"}], "snapshots": ["2019-01-01", "2026-12-01"]}
