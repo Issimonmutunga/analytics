@@ -1,4 +1,4 @@
-"""Shared configuration for the analytics OSM pipeline."""
+"""Shared configuration for the business analytics OSM pipeline."""
 
 # (south, west, north, east)
 CITIES = {
@@ -17,7 +17,7 @@ H3_RES = 8  # ~0.74 km² hexagons, roughly a few city blocks
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
 ]
-USER_AGENT = "analytics-osm-kenya/0.1 (open-source OSM analytics prototype)"
+USER_AGENT = "business-analytics-osm-kenya/0.1 (open-source OSM analytics prototype)"
 
 BUSINESS_AMENITIES = (
     "restaurant|cafe|bar|pub|fast_food|nightclub|food_court|ice_cream|"

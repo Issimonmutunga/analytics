@@ -1,4 +1,4 @@
-/* analytics: static front-end. Data comes from web/data/<city>.json (built by pipeline/build.py). */
+/* business analytics: static front-end. Data comes from web/data/<city>.json (built by pipeline/build.py). */
 
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = new Intl.NumberFormat("en-KE");
