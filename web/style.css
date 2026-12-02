@@ -206,15 +206,137 @@ h3 { font-size: 13px; margin: 0 0 6px; display: flex; align-items: center; gap: 
 
 .maplibregl-ctrl-bottom-left { left: 400px; }
 
-/* ---------- mobile ---------- */
-@media (max-width: 760px) {
-  .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 52vh; }
-  .brand { padding: 12px 14px 8px; }
+/* ---------- responsive: shared ---------- */
+html, body { overscroll-behavior: none; }
+body { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.grabber { display: none; }
+.panel, .detail { padding-left: env(safe-area-inset-left); }
+
+/* Touch screens: bigger targets */
+@media (pointer: coarse) {
+  .chip { padding: 8px 12px; font-size: 13px; }
+  .seg button { min-height: 38px; }
+  .cities button { padding: 8px 14px; font-size: 13px; }
+  .rank li { padding: 10px 8px; }
+  .slider input { height: 28px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .tab { padding: 12px 0 13px; }
+  .period select { padding: 9px 10px; }
+}
+
+/* Tablets and unfolded foldables (e.g. ~800px inner screens) */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .panel { top: 12px; left: 12px; bottom: 12px; width: 324px; }
+  .detail { top: 12px; right: 12px; width: 324px; }
+  .bar { grid-template-columns: 104px 1fr 26px; }
+  .maplibregl-ctrl-bottom-left { left: 348px; }
+}
+
+/* Phones in portrait and foldable cover screens: draggable bottom sheet */
+@media (max-width: 760px) and (min-height: 521px) {
+  .panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto;
+    height: var(--sheet-h, 50vh); max-height: calc(100% - 44px - env(safe-area-inset-top));
+    border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -6px 28px -6px rgba(16, 24, 40, .22);
+    transition: height .28s cubic-bezier(.2, .8, .2, 1);
+  }
+  body.dragging .panel { transition: none; }
+  .grabber { display: flex; justify-content: center; padding: 8px 0 4px; cursor: grab; touch-action: none; }
+  .grabber span { width: 40px; height: 5px; border-radius: 3px; background: #d5d9e0; }
+  .brand { padding: 2px 16px 10px; align-items: center; touch-action: none; }
   .tagline { display: none; }
+  .logo { width: 30px; height: 30px; }
+  .brand h1 { font-size: 18px; }
+  .cities { padding: 0 16px 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cities button { flex: none; }
+  .tabs { margin: 0 16px; }
+  .scroll { padding: 12px 16px 16px; overscroll-behavior: contain; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .chip { flex: none; }
+  .cities::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+  .period select { font-size: 16px; } /* stops iOS zooming on focus */
+  .foot { display: none; }
+
+  .detail {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; z-index: 7;
+    border-radius: 18px 18px 0 0; padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 32px -6px rgba(16, 24, 40, .25); animation: rise .24s ease-out;
+    overscroll-behavior: contain;
+  }
+  .detail::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #d5d9e0; }
+  .detail .close { top: 14px; right: 12px; }
+
+  .legend {
+    top: calc(10px + env(safe-area-inset-top)); left: 10px; right: auto; bottom: auto;
+    min-width: 0; max-width: 210px; padding: 8px 10px; font-size: 10.5px;
+  }
+  .legend .t { font-size: 11px; }
+  .legend .hint { display: none; }
+  .legend .pts { gap: 8px; margin-top: 6px; padding-top: 6px; }
+  .maplibregl-ctrl-bottom-left { display: none; } /* pinch to zoom instead */
+  .maplibregl-ctrl-bottom-right { bottom: var(--sheet-h, 50vh); transition: bottom .28s cubic-bezier(.2, .8, .2, 1); }
+  body.dragging .maplibregl-ctrl-bottom-right { transition: none; }
+  .modal { align-items: end; padding: 0; }
+  .modal-card { border-radius: 18px 18px 0 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); max-height: 88%; }
+}
+@keyframes rise { from { transform: translateY(28px); opacity: 0; } }
+
+/* Very narrow screens (foldable cover screens, ~280–380px) */
+@media (max-width: 380px) {
+  .seg button { font-size: 11px; padding-left: 0; padding-right: 0; }
+  .kpi { padding: 8px 10px; }
+  .kpi .v { font-size: 18px; }
+  .bar { grid-template-columns: 92px 1fr 24px; font-size: 11px; }
+  .legend .pts { display: none; }
+  .mini-stats b { font-size: 14px; }
+}
+
+/* Phones in landscape: compact side panel */
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel { top: 8px; bottom: 8px; left: calc(8px + env(safe-area-inset-left)); width: 296px; padding-left: 0; }
+  .tagline, .foot { display: none; }
+  .brand { padding: 10px 14px 6px; }
   .cities, .scroll { padding-left: 14px; padding-right: 14px; }
   .tabs { margin: 0 14px; }
-  .detail { top: 8px; right: 8px; left: 8px; width: auto; max-height: 44vh; }
-  .legend { top: 8px; right: 8px; bottom: auto; min-width: 160px; }
+  .detail { top: 8px; right: calc(8px + env(safe-area-inset-right)); width: 296px; max-height: calc(100% - 16px); padding-left: 16px; }
+  .legend { bottom: 8px; right: calc(8px + env(safe-area-inset-right)); min-width: 0; padding: 6px 9px; }
+  .legend .pts, .legend .hint { display: none; }
   .detail:not([hidden]) ~ .legend { display: none; }
-  .maplibregl-ctrl-bottom-left { left: 0; }
+  .maplibregl-ctrl-bottom-left { left: calc(312px + env(safe-area-inset-left)); }
+}
+
+/* Foldables / dual-screen spanning a vertical hinge: panel on the left screen, map on the right */
+@media (horizontal-viewport-segments: 2) {
+  .panel {
+    top: 12px; bottom: 12px; left: 12px; right: auto; height: auto; max-height: none;
+    width: calc(env(viewport-segment-width 0 0) - 24px); border-radius: var(--radius); transition: none;
+  }
+  .grabber, .detail::before { display: none; }
+  .detail {
+    top: 12px; bottom: auto; left: 12px; right: auto; z-index: 7; max-height: calc(100% - 24px);
+    width: calc(env(viewport-segment-width 0 0) - 24px); border-radius: var(--radius);
+  }
+  .legend { top: auto; bottom: 28px; left: calc(env(viewport-segment-left 1 0) + 12px); right: auto; }
+  .maplibregl-ctrl-bottom-left { display: block; left: env(viewport-segment-left 1 0); }
+}
+
+/* Foldables half-folded with a horizontal hinge: map on top, controls on the bottom half */
+@media (vertical-viewport-segments: 2) {
+  .panel {
+    top: calc(env(viewport-segment-top 0 1) + 8px); bottom: 8px; left: 8px; right: 8px;
+    width: auto; height: auto; max-height: none; border-radius: var(--radius); transition: none;
+  }
+  .grabber, .detail::before { display: none; }
+  .detail {
+    top: calc(env(viewport-segment-top 0 1) + 8px); bottom: 8px; left: 8px; right: 8px;
+    width: auto; max-height: none; border-radius: var(--radius); z-index: 7;
+  }
+  .legend { top: 8px; left: 8px; right: auto; bottom: auto; }
+  .maplibregl-ctrl-bottom-right { top: auto; bottom: calc(100% - env(viewport-segment-bottom 0 0) + 4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

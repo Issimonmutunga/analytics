@@ -40,6 +40,80 @@ let memo = {};
 let cellFeatures = [];
 let lastValues = null; // per-cell values for tooltip
 
+/* ---------------- responsive layout ---------------- */
+const MQ = {
+  sheet: matchMedia("(max-width: 760px) and (min-height: 521px)"),
+  spanning: matchMedia("(horizontal-viewport-segments: 2), (vertical-viewport-segments: 2)"),
+  hover: matchMedia("(hover: hover) and (pointer: fine)"),
+  reduce: matchMedia("(prefers-reduced-motion: reduce)"),
+};
+const isSheet = () => MQ.sheet.matches && !MQ.spanning.matches;
+state.sheet = "half"; // peek | half | full (phones only)
+
+function sheetPx(which) {
+  const panel = $("#panel"), H = innerHeight;
+  const peek = panel.querySelector(".tabs").getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 6;
+  const full = H - 44;
+  const px = { peek, half: Math.max(peek, H * 0.5), full }[which];
+  return Math.round(clamp(px, peek, full));
+}
+
+function setSheet(which, { refit = false } = {}) {
+  const root = document.documentElement;
+  if (!isSheet()) { root.style.removeProperty("--sheet-h"); return; }
+  state.sheet = which;
+  root.style.setProperty("--sheet-h", `${sheetPx(which)}px`);
+  $("#grabber").setAttribute("aria-expanded", which !== "peek");
+  if (refit && D) fitCity();
+}
+
+function wireSheet() {
+  const panel = $("#panel");
+  let drag = null;
+  const start = (e) => {
+    if (!isSheet() || e.target.closest("button")) return;
+    drag = { y: e.clientY, h: panel.getBoundingClientRect().height, moved: 0, el: e.currentTarget };
+    document.body.classList.add("dragging");
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const move = (e) => {
+    if (!drag) return;
+    const dy = drag.y - e.clientY;
+    drag.moved = Math.max(drag.moved, Math.abs(dy));
+    document.documentElement.style.setProperty("--sheet-h", `${clamp(drag.h + dy, sheetPx("peek"), sheetPx("full"))}px`);
+  };
+  const end = () => {
+    if (!drag) return;
+    document.body.classList.remove("dragging");
+    const h = panel.getBoundingClientRect().height, { moved, el } = drag;
+    drag = null;
+    if (moved < 6) { // a tap on the handle toggles collapsed <-> half-open
+      setSheet(el.id === "grabber" ? (state.sheet === "peek" ? "half" : "peek") : state.sheet);
+      return;
+    }
+    const opts = ["peek", "half", "full"];
+    setSheet(opts.reduce((a, b) => (Math.abs(sheetPx(b) - h) < Math.abs(sheetPx(a) - h) ? b : a)));
+  };
+  for (const el of [$("#grabber"), $("#brand")]) {
+    el.addEventListener("pointerdown", start);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+  $("#grabber").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSheet(state.sheet === "peek" ? "half" : state.sheet === "half" ? "full" : "peek");
+    }
+  });
+  // Tapping a tab on a collapsed sheet opens it so the user sees what they picked.
+  panel.querySelector(".tabs").addEventListener("click", () => { if (isSheet() && state.sheet === "peek") setSheet("half"); });
+  const relayout = () => setSheet(state.sheet);
+  addEventListener("resize", relayout);
+  MQ.sheet.addEventListener?.("change", relayout);
+  MQ.spanning.addEventListener?.("change", relayout);
+}
+
 /* ---------------- colour helpers ---------------- */
 function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function ramp(stops, t) {
@@ -173,7 +247,8 @@ function initMap() {
     center: [36.82, -1.29], zoom: 11, attributionControl: { compact: true },
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
-  return new Promise((res) => map.on("load", () => {
+  // "style.load" fires before every basemap tile has arrived, so data shows sooner on slow mobile networks.
+  return new Promise((res) => map.once("style.load", () => {
     const firstSymbol = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     map.addSource("cells", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addSource("pois", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -210,9 +285,18 @@ function wireMapEvents() {
   const tip = $("#tooltip");
   const showTip = (e, html) => {
     tip.innerHTML = html; tip.hidden = false;
-    tip.style.left = `${e.originalEvent.clientX}px`; tip.style.top = `${e.originalEvent.clientY}px`;
+    const x = Math.min(e.originalEvent.clientX, innerWidth - 250);
+    const y = Math.max(8, e.originalEvent.clientY - (MQ.hover.matches ? 0 : 70));
+    tip.style.left = `${x}px`; tip.style.top = `${y}px`;
   };
+  const poiTip = (e, p) => {
+    const s = p.properties;
+    const st = s.st === "open" ? `<span>New by ${esc(s.fl)}</span>` : s.st === "closed" ? `<span>Gone by ${esc(s.ll)}</span>` : "<span>Active</span>";
+    showTip(e, `<b>${esc(s.name || humanKind(s.kind))}</b><br>${esc(humanKind(s.kind))} · ${st}`);
+  };
+  let tipTimer;
   map.on("mousemove", (e) => {
+    if (!MQ.hover.matches) return;
     const p = map.queryRenderedFeatures(e.point, { layers: ["pois"] })[0];
     if (p) {
       const s = p.properties;
@@ -230,6 +314,12 @@ function wireMapEvents() {
   });
   map.on("mouseout", () => (tip.hidden = true));
   map.on("click", (e) => {
+    if (!MQ.hover.matches) { // touch: tapping a business shows its name briefly
+      const box = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
+      const p = map.queryRenderedFeatures(box, { layers: ["pois"] })[0];
+      clearTimeout(tipTimer);
+      if (p) { poiTip(e, p); tipTimer = setTimeout(() => (tip.hidden = true), 2600); } else tip.hidden = true;
+    }
     const c = map.queryRenderedFeatures(e.point, { layers: ["cells-fill"] })[0];
     if (c) select(c.properties.i); else select(null);
   });
@@ -361,6 +451,8 @@ function select(i) {
   if (i == null) { $("#detail").hidden = true; return; }
   renderDetail(i);
   $("#detail").hidden = false;
+  $("#detail").scrollTop = 0;
+  if (isSheet()) setSheet("peek");
 }
 
 function chartSvg(a, b, x, A, B) {
@@ -453,7 +545,12 @@ function buildControls() {
   $("#from").value = state.from; $("#to").value = state.to;
   [...$("#from").options].forEach((o) => (o.disabled = +o.value >= state.to));
   [...$("#to").options].forEach((o) => (o.disabled = +o.value <= state.from));
-  $("#snap-range").textContent = `${snapLabel(D.snapshots[0])} – ${snapLabel(D.snapshots[S() - 1])}`;
+  // In horizontally-scrolling chip rows (phones), keep the active chip visible.
+  for (const row of [$("#cat-chips"), $("#site-chips"), $("#cities")]) {
+    const on = row.querySelector(".on");
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 16);
+  }
+  $("#snap-range").textContent =`${snapLabel(D.snapshots[0])} – ${snapLabel(D.snapshots[S() - 1])}`;
 }
 
 function buildSliders() {
@@ -491,8 +588,8 @@ function wireControls() {
   const rankClick = (e) => {
     const li = e.target.closest("li[data-i]"); if (!li) return;
     const i = +li.dataset.i, c = D.cells[i];
-    map.flyTo({ center: c.c, zoom: Math.max(map.getZoom(), 14), padding: fitPadding(), duration: 900 });
     select(i);
+    map.flyTo({ center: c.c, zoom: Math.max(map.getZoom(), 14), padding: fitPadding(), duration: MQ.reduce.matches ? 0 : 900 });
   };
   ["#rising", "#cooling", "#ranked"].forEach((s) => $(s).addEventListener("click", rankClick));
   $("#detail-close").addEventListener("click", () => select(null));
@@ -510,9 +607,25 @@ function setMode(mode) {
   render();
 }
 
+// Padding that keeps the map's focus clear of whatever covers it in the current layout
+// (side panel, bottom sheet, detail drawer, or the other half of a foldable).
 function fitPadding() {
-  const mobile = innerWidth <= 760;
-  return mobile ? { top: 20, bottom: innerHeight * 0.54, left: 20, right: 20 } : { top: 40, bottom: 40, left: 410, right: $("#detail").hidden ? 40 : 400 };
+  const W = innerWidth, H = innerHeight, pad = { top: 24, right: 24, bottom: 24, left: 24 };
+  const occlude = (r) => {
+    if (!r || !r.width) return;
+    if (r.width > W * 0.6) pad.bottom = Math.max(pad.bottom, H - r.top + 12);
+    else if (r.left < W / 2) pad.left = Math.max(pad.left, r.right + 16);
+    else pad.right = Math.max(pad.right, W - r.left + 16);
+  };
+  occlude(isSheet() ? { left: 0, right: W, width: W, top: H - sheetPx(state.sheet) } : $("#panel").getBoundingClientRect());
+  if (!$("#detail").hidden) occlude($("#detail").getBoundingClientRect());
+  if (H - pad.top - pad.bottom < 140) pad.bottom = Math.max(24, H - pad.top - 140);
+  if (W - pad.left - pad.right < 140) { pad.left = 24; pad.right = 24; }
+  return pad;
+}
+
+function fitCity() {
+  map.fitBounds([[D.bounds[0], D.bounds[1]], [D.bounds[2], D.bounds[3]]], { padding: fitPadding(), duration: 0 });
 }
 
 async function loadCity(id) {
@@ -530,7 +643,7 @@ async function loadCity(id) {
   buildControls();
   buildCellFeatures();
   map.setFilter("cells-sel", ["==", ["get", "i"], -1]);
-  map.fitBounds([[D.bounds[0], D.bounds[1]], [D.bounds[2], D.bounds[3]]], { padding: fitPadding(), duration: 0 });
+  fitCity();
   render();
   $("#loading").classList.add("done");
 }
@@ -559,6 +672,8 @@ async function main() {
   $("#metric").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.metric));
   buildSliders();
   wireControls();
+  wireSheet();
+  setSheet(state.sheet);
   await loadCity(state.city);
   if (state.mode === "site") setMode("site");
 }
