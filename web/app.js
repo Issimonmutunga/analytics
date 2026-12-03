@@ -251,6 +251,14 @@ function initMap() {
     center: [36.82, -1.29], zoom: 11, attributionControl: { compact: true },
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
+  // MapLibre opens the compact credit on wide screens, where it runs under the legend.
+  // Start it collapsed to its (i) button; tapping the button toggles it.
+  const collapseAttribution = () => {
+    const a = document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact");
+    if (a) { a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open"); }
+  };
+  map.once("load", collapseAttribution);
+  map.once("idle", collapseAttribution);
   // "style.load" fires before every basemap tile has arrived, so data shows sooner on slow mobile networks.
   return new Promise((res) => map.once("style.load", () => {
     const firstSymbol = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
