@@ -506,40 +506,65 @@ function renderDetail(i) {
   const gset = new Set(groupIds(cat).map((g) => D.groups.findIndex((x) => x.id === g)));
   const here = D.pois.filter((p) => p[7] === i);
   const opened = sum(s.b.slice(A, B)), closed = sum(s.x.slice(A, B));
+  const since = snapLabel(D.snapshots[A]);
+  const catName = cat === "all" ? "All businesses" : groupOf(cat).label;
+  const card = (title, meta, body, cls = "") =>
+    `<section class="d-card ${cls}"><header class="d-card-h"><h4>${title}</h4>${meta ? `<span class="d-meta">${meta}</span>` : ""}</header>${body}</section>`;
 
-  let html = `<div class="d-eyebrow">${site ? "Candidate location" : "Neighbourhood hex"}</div>
-    <div class="d-title">${esc(c.nm || "Unnamed area")}</div>
-    <div class="d-sub">${esc(D.name)} · ~0.7 km² hexagon</div>`;
+  let html = `<header class="d-head">
+      <div class="d-eyebrow"><i class="${site ? "site" : "mom"}"></i>${site ? "Candidate location" : "Neighbourhood"}</div>
+      <h3 class="d-title">${esc(c.nm || "Unnamed area")}</h3>
+      <div class="d-sub">${esc(D.name)} · ~0.7 km² hexagon</div>
+      <button class="icon-btn close" data-close-detail aria-label="Close details">×</button>
+    </header><div class="d-body">`;
 
   if (site) {
     const f = siteFeatures(state.siteCat), sc = siteScores()[i];
-    html += `<div class="score-big"><b>${sc == null ? "–" : Math.round(sc)}</b><span>/ 100 site score for ${esc(groupOf(state.siteCat).label.toLowerCase())}</span></div>
-      <div class="bars" style="margin-top:10px">${SITE_FACTORS.map((x) => `<div class="bar"><span>${x.label}</span>
-        <div class="track"><div class="fill" style="width:${Math.round(100 * f.pct[x.id][i])}%;opacity:${state.weights[x.id] ? 1 : 0.3}"></div></div>
-        <b>${Math.round(100 * f.pct[x.id][i])}</b></div>`).join("")}</div>
-      <p class="note" style="margin:8px 0 0">Bars are percentiles within ${esc(D.name)} (100 = best).</p>`;
+    html += card("Site score", esc(groupOf(state.siteCat).label), `
+      <div class="score-big"><b>${sc == null ? "–" : Math.round(sc)}</b><span>out of 100</span></div>
+      <div class="bars">${SITE_FACTORS.map((x) => {
+        const v = Math.round(100 * f.pct[x.id][i]);
+        return `<div class="bar ${state.weights[x.id] ? "" : "off"}"><span>${x.label}</span>
+          <div class="track"><div class="fill" style="width:${v}%"></div></div><b>${v}</b></div>`;
+      }).join("")}</div>
+      <p class="d-foot">Percentiles within ${esc(D.name)}; 100 is best. Faded bars have zero weight.</p>`, "score");
   }
 
-  html += `<div class="d-sec"><h4>${esc(cat === "all" ? "All businesses" : groupOf(cat).label)} over time <small>openings ▲ closures ▼</small></h4>
+  const tile = (label, value, cls, caption) =>
+    `<div class="stat ${cls}"><span class="stat-l">${label}</span><b>${value}</b>${caption ? `<span class="stat-c">${caption}</span>` : ""}</div>`;
+  html += card(`${esc(catName)} over time`, `<span class="key up"></span>Appeared <span class="key down"></span>Closed`, `
     ${chartSvg(s.a, s.b, s.x, site ? null : A, site ? null : B)}
-    <div class="mini-stats"><div><b>${s.a[n - 1]}</b>active now</div><div><b class="pos">+${opened}</b>appeared since ${snapLabel(D.snapshots[A])}</div><div><b class="neg">−${closed}</b>closed since ${snapLabel(D.snapshots[A])}</div></div></div>`;
+    <div class="stats">
+      ${tile("Active now", s.a[n - 1], "", snapLabel(D.snapshots[n - 1]))}
+      ${tile("Appeared", opened ? `+${opened}` : "0", opened ? "pos" : "", `since ${since}`)}
+      ${tile("Closed", closed ? `−${closed}` : "0", closed ? "neg" : "", `since ${since}`)}
+    </div>`);
 
   const kinds = {};
-  here.filter((p) => p[4] === n - 1).forEach((p) => (kinds[p[6]] = (kinds[p[6]] || 0) + 1));
-  const topKinds = Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  if (topKinds.length) html += `<div class="d-sec"><h4>What's here now</h4><div class="kinds">${topKinds.map(([k, v]) => `<span>${esc(humanKind(k))}<b>${v}</b></span>`).join("")}</div></div>`;
+  const activeHere = here.filter((p) => p[4] === n - 1);
+  activeHere.forEach((p) => (kinds[p[6]] = (kinds[p[6]] || 0) + 1));
+  const topKinds = Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  if (topKinds.length) {
+    html += card("What's here now", `${activeHere.length} ${activeHere.length === 1 ? "business" : "businesses"}`,
+      `<div class="tags">${topKinds.map(([k, v]) => `<span class="tag">${esc(humanKind(k))}<b>${v}</b></span>`).join("")}</div>`);
+  }
 
   const closures = here.filter((p) => gset.has(p[2]) && p[4] < n - 1).sort((a, b) => b[4] - a[4]).slice(0, 6);
   const openings = here.filter((p) => gset.has(p[2]) && p[3] > 0 && p[4] === n - 1).sort((a, b) => b[3] - a[3]).slice(0, 6);
-  const plist = (arr, fn) => `<ul class="plist">${arr.map((p) => `<li><span>${esc(p[5] || humanKind(p[6]))}</span><span class="y">${fn(p)}</span></li>`).join("")}</ul>`;
-  if (openings.length) html += `<div class="d-sec"><h4>Newest on the map</h4>${plist(openings, (p) => `by ${snapLabel(D.snapshots[p[3]])}`)}</div>`;
-  if (closures.length) html += `<div class="d-sec"><h4>Recently closed</h4>${plist(closures, (p) => `gone by ${snapLabel(D.snapshots[p[4] + 1])}`)}</div>`;
+  const plist = (arr, kind, dateFn) => `<ul class="plist">${arr.map((p) => {
+    const name = p[5] || humanKind(p[6]);
+    const sub = p[5] ? humanKind(p[6]) : "Unnamed";
+    return `<li><span class="pdot ${kind}"></span><span class="pname">${esc(name)}<small>${esc(sub)}</small></span><span class="pdate">${dateFn(p)}</span></li>`;
+  }).join("")}</ul>`;
+  if (openings.length) html += card("Newest on the map", "first seen", plist(openings, "up", (p) => snapLabel(D.snapshots[p[3]])));
+  if (closures.length) html += card("Recently closed", "gone by", plist(closures, "down", (p) => snapLabel(D.snapshots[p[4] + 1])));
 
   const anc = D.anchors.map((a, k) => [a.label, sum(disk(i).map((j) => D.cells[j].a[k]))]);
-  const dem = sum(disk(i).map((j) => D.cells[j].d));
-  html += `<div class="d-sec"><h4>Within ~1 km <small>hex + neighbours</small></h4><div class="anchors">
-    ${anc.map(([l, v]) => `<div><span>${esc(l)}</span><b>${v}</b></div>`).join("")}<div><span>Residential streets</span><b>${dem}</b></div></div></div>
-    <a class="osm-link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/#map=17/${c.c[1]}/${c.c[0]}">Open in OpenStreetMap ↗</a>`;
+  anc.push(["Residential streets", sum(disk(i).map((j) => D.cells[j].d))]);
+  html += card("Within ~1 km", "this hex + neighbours",
+    `<div class="near">${anc.map(([l, v]) => `<div class="${v ? "" : "zero"}"><b>${fmt.format(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>`);
+
+  html += `<a class="osm-link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/#map=17/${c.c[1]}/${c.c[0]}">Open this area in OpenStreetMap <span aria-hidden="true">↗</span></a></div>`;
   $("#detail-body").innerHTML = html;
 }
 
@@ -604,7 +629,7 @@ function wireControls() {
     map.flyTo({ center: c.c, zoom: Math.max(map.getZoom(), 14), padding: fitPadding(), duration: MQ.reduce.matches ? 0 : 900 });
   };
   ["#rising", "#cooling", "#ranked"].forEach((s) => $(s).addEventListener("click", rankClick));
-  $("#detail-close").addEventListener("click", () => select(null));
+  $("#detail").addEventListener("click", (e) => { if (e.target.closest("[data-close-detail]")) select(null); });
   $("#about-btn").addEventListener("click", () => ($("#about").hidden = false));
   $("#home").addEventListener("click", goHome);
   $("#about").addEventListener("click", (e) => { if (e.target.id === "about" || e.target.closest("[data-close]")) $("#about").hidden = true; });
