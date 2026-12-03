@@ -69,20 +69,17 @@ function setSheet(which, { refit = false } = {}) {
 
 function wireSheet() {
   const panel = $("#panel");
-  let drag = null;
-  const start = (e) => {
-    if (!isSheet() || e.target.closest("button")) return;
-    drag = { y: e.clientY, h: panel.getBoundingClientRect().height, moved: 0, el: e.currentTarget };
-    document.body.classList.add("dragging");
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
+  let drag = null, suppressClick = false;
+  // Listeners go on window (no pointer capture) so a tap on the logo link still reaches the link.
   const move = (e) => {
     if (!drag) return;
     const dy = drag.y - e.clientY;
     drag.moved = Math.max(drag.moved, Math.abs(dy));
+    if (drag.moved >= 6) document.body.classList.add("dragging");
     document.documentElement.style.setProperty("--sheet-h", `${clamp(drag.h + dy, sheetPx("peek"), sheetPx("full"))}px`);
   };
   const end = () => {
+    removeEventListener("pointermove", move);
     if (!drag) return;
     document.body.classList.remove("dragging");
     const h = panel.getBoundingClientRect().height, { moved, el } = drag;
@@ -91,15 +88,22 @@ function wireSheet() {
       setSheet(el.id === "grabber" ? (state.sheet === "peek" ? "half" : "peek") : state.sheet);
       return;
     }
+    suppressClick = true; // a drag that started on the logo must not also navigate home
+    setTimeout(() => (suppressClick = false), 350);
     const opts = ["peek", "half", "full"];
     setSheet(opts.reduce((a, b) => (Math.abs(sheetPx(b) - h) < Math.abs(sheetPx(a) - h) ? b : a)));
   };
-  for (const el of [$("#grabber"), $("#brand")]) {
-    el.addEventListener("pointerdown", start);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-  }
+  const start = (e) => {
+    if (!isSheet() || e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag = { y: e.clientY, h: panel.getBoundingClientRect().height, moved: 0, el: e.currentTarget };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end, { once: true });
+    addEventListener("pointercancel", end, { once: true });
+  };
+  for (const el of [$("#grabber"), $("#brand")]) el.addEventListener("pointerdown", start);
+  $("#brand").addEventListener("click", (e) => {
+    if (suppressClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false; }
+  }, true);
   $("#grabber").addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -594,6 +598,7 @@ function wireControls() {
   ["#rising", "#cooling", "#ranked"].forEach((s) => $(s).addEventListener("click", rankClick));
   $("#detail-close").addEventListener("click", () => select(null));
   $("#about-btn").addEventListener("click", () => ($("#about").hidden = false));
+  $("#home").addEventListener("click", goHome);
   $("#about").addEventListener("click", (e) => { if (e.target.id === "about" || e.target.closest("[data-close]")) $("#about").hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#about").hidden = true; select(null); } });
   map.on("zoomend", () => { const h = $("#legend .hint"); if (h) h.textContent = map.getZoom() < 13.5 ? "Zoom in to see individual businesses" : "Dots: businesses in this period"; });
@@ -625,6 +630,8 @@ function fitPadding() {
 }
 
 function fitCity() {
+  // flyTo({padding}) leaves that padding on the map; clear it or fitBounds stacks the two and refuses to move.
+  map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
   map.fitBounds([[D.bounds[0], D.bounds[1]], [D.bounds[2], D.bounds[3]]], { padding: fitPadding(), duration: 0 });
 }
 
@@ -664,10 +671,32 @@ function readHash() {
   if (p.get("to")) state.to = +p.get("to");
 }
 
+const DEFAULTS = { mode: "momentum", cat: "all", metric: "rel", from: 0, siteCat: "food" };
+let homeCity = "nairobi";
+
+// The logo returns to the default view (first city, Momentum, all businesses, full period).
+async function goHome(e) {
+  // Ctrl/Cmd/Shift/middle click: let the browser open a fresh copy in a new tab/window.
+  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0)) return;
+  e?.preventDefault();
+  Object.assign(state, DEFAULTS, { to: null, selected: null });
+  SITE_FACTORS.forEach((f) => (state.weights[f.id] = f.w));
+  buildSliders();
+  $("#metric").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.metric));
+  $("#about").hidden = true;
+  $("#tooltip").hidden = true;
+  $("#panel .scroll").scrollTop = 0;
+  setSheet("half");
+  await loadCity(homeCity);
+  setMode("momentum");
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
 async function main() {
   readHash();
   const [{ cities }] = await Promise.all([fetch("data/cities.json").then((r) => r.json()), initMap()]);
-  if (!cities.some((c) => c.id === state.city)) state.city = cities[0].id;
+  homeCity = cities[0].id;
+  if (!cities.some((c) => c.id === state.city)) state.city = homeCity;
   $("#cities").innerHTML = cities.map((c) => `<button data-v="${c.id}">${esc(c.name)}</button>`).join("");
   $("#metric").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.metric));
   buildSliders();
