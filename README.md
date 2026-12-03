@@ -2,6 +2,8 @@
 
 **Where are businesses opening, where are they closing, and where should you open next? Answered from OpenStreetMap's edit history.**
 
+**Live:** https://businessanalytics.simonmapper.co.ke
+
 business analytics diffs yearly OpenStreetMap snapshots (2019 → today) for Nairobi, Mombasa, Kisumu, Nakuru and Eldoret. It turns them into two views:
 
 | View | What it shows |
@@ -21,7 +23,7 @@ python -m http.server 8765 --directory web
 # open http://localhost:8765
 ```
 
-The `web/data/` folder is committed, so the app works without running the pipeline. Pushing to `main` deploys `web/` to GitHub Pages (enable *Settings → Pages → Source: GitHub Actions* once).
+The `web/data/` folder is committed, so the app works without running the pipeline. Pushing to `main` deploys `web/` to GitHub Pages (enable *Settings → Pages → Source: GitHub Actions* once). The custom domain `businessanalytics.simonmapper.co.ke` is a DNS CNAME to `issimonmutunga.github.io`, set under *Settings → Pages → Custom domain*.
 
 ## How it works
 
